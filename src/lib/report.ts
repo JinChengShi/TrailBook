@@ -154,6 +154,60 @@ export function buildReportMarkdown({
         .join('\n\n')
     : '_本期无相关记录。_'
 
+  // 「任务 → 状态」紧凑格式：项目按序号编号，每条一行「任务名->状态」
+  // 同一任务可能既有条目又有每日进展，按日期取最新的一条，避免重复刷屏
+  const compactGroups = ordered
+    .map((group) => {
+      const items = new Map<string, { title: string; status: string; date: string }>()
+      const put = (title: string, status: string, date: string) => {
+        const key = title.replace(/\s+/g, '')
+        if (!key) return
+        const prev = items.get(key)
+        // 日期更新时覆盖状态，但保持首次出现的顺序
+        if (!prev || prev.date <= date) items.set(key, { title, status, date })
+      }
+
+      for (const entry of group.items
+        .slice()
+        .sort((a, b) => a.happened_at.localeCompare(b.happened_at))) {
+        put(
+          singleLine(entry.content),
+          entry.progress ? singleLine(entry.progress) : '',
+          entry.happened_at.slice(0, 10),
+        )
+      }
+
+      if (opts.tasks) {
+        for (const update of group.tasks) {
+          put(
+            singleLine(update.title),
+            singleLine(update.progress) || (update.status === 'done' ? '已完成' : '进行中'),
+            update.entry_date,
+          )
+        }
+      }
+
+      const lines = Array.from(items.values()).map((item) =>
+        item.status ? `${item.title}->${item.status}` : item.title,
+      )
+
+      return { name: group.name, lines }
+    })
+    .filter((group) => group.lines.length)
+
+  // Markdown 单个换行会被并成一段，这里用行尾两个空格做硬换行，保证逐行显示；
+  // 任务行用全角空格缩进（普通空格会被 HTML 折叠掉，看不出来）
+  const INDENT = '\u3000\u3000'
+  const compactLines: string[] = []
+  compactGroups.forEach((group, index) => {
+    compactLines.push(`${index + 1}、${group.name}：`)
+    compactLines.push(...group.lines.map((line) => `${INDENT}${line}`))
+  })
+
+  const byProjectCompact = compactLines.length
+    ? compactLines.join('  \n')
+    : '_本期无相关记录。_'
+
   const totalMinutes = entries.reduce((sum, e) => sum + (e.minutes ?? 0), 0)
   const activeDays = new Set(entries.map((e) => e.happened_at.slice(0, 10))).size
   const projectNames = ordered.filter((g) => g.name !== '未归类').map((g) => g.name)
@@ -198,6 +252,7 @@ export function buildReportMarkdown({
     summary: summaryParts.join(''),
     highlights: bulletList(entries.filter((e) => e.kind === 'result'), opts),
     by_project: byProject,
+    by_project_compact: byProjectCompact,
     issues: bulletList(entries.filter((e) => e.kind === 'issue'), opts),
     next: nextText,
   }

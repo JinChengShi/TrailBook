@@ -360,6 +360,17 @@ CREATE INDEX IF NOT EXISTS idx_task_update_date ON task_update(entry_date);",
 CREATE INDEX IF NOT EXISTS idx_template_kind ON template(kind);",
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 5,
+            description: "compact task status template",
+            sql: "INSERT INTO template (kind, name, body, options, is_default)
+SELECT DISTINCT kind, '任务→状态（按项目）', '# {{title}}
+
+> {{range}} ｜ 记录 {{count}} 条
+
+{{by_project_compact}}', '{}', 0 FROM template;",
+            kind: MigrationKind::Up,
+        },
     ];
 
     tauri::Builder::default()

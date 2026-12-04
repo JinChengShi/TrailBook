@@ -67,6 +67,8 @@ export default function Templates() {
       summary: '本周主要推进接口联调与问题修复，整体按计划进行。',
       highlights: '- 完成登录模块联调\n- 修复 3 个线上问题',
       by_project: '### 迹本 TrailBook\n- 完成报告模板改造\n\n### 客户 A\n- 接口联调推进至 80%',
+      by_project_compact:
+        '1、迹本 TrailBook：\n　　完成报告模板改造->已上线\n　　报告导出->支持 Word / PDF / Markdown\n2、客户 A：\n　　接口联调->推进至 80%',
       issues: '- 测试环境不稳定，偶发超时',
       next: '- 完成剩余用例验证\n- 准备下个版本发布',
     }
@@ -149,7 +151,7 @@ export default function Templates() {
       <div className="fade-in mx-auto w-full max-w-[860px]">
         <PageHeader
           title="模板"
-          subtitle="同一周期可以有多套模板，生成报告时选用。用 {{占位符}} 控制排版，可用：title、range、count、minutes、active_days、summary、highlights、by_project、issues、next。"
+          subtitle="同一周期可以有多套模板，生成报告时选用。用 {{占位符}} 控制排版，可用：title、range、count、minutes、active_days、summary、highlights、by_project（分项目带类型）、by_project_compact（编号 + 任务->状态）、issues、next。"
           actions={
             <Button size="sm" onClick={handleNewTemplate}>
               <IconPlus size={12} />
