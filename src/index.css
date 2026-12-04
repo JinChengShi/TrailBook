@@ -396,6 +396,112 @@ html[data-theme='dark'] .select {
   min-width: 0;
 }
 
+/* 下拉弹层：接管原生 select 的弹出列表（Chromium 135+ 的 base-select）。
+   原生弹层是系统菜单，option 加 padding 无效，行高只有 16px、文字左右贴边，
+   长项目名还会被截成一条。这里把弹层拿回来自己画：行高 30px、四周留白 4px。 */
+@supports (appearance: base-select) {
+  .select {
+    appearance: base-select;
+    user-select: none;
+    /* base-select 下 UA 给 select 加了 min-height: 24px，内容默认 align-items: normal（贴顶），
+       12px 字只有 19.2px 行高 → 文字下方多出 4.8px 空白，看着整体偏上、不居中。
+       显式居中后，迷你字段里的项目名和左侧「项目」标签才在同一条基线上。 */
+    align-items: center;
+    /* 自绘下拉的内容会按 CSS 正常换行：固定宽度里遇到长项目名会折成两行、
+       撑出边框（原生 select 是裁切的）。收成单行 + 裁到框内，和原生观感一致。 */
+    white-space: nowrap;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* 长名字被裁到框内时，文字会一直铺到右边框、把背景里的箭头盖住。
+     这里在右侧补一块和底色同色的「帽」，把箭头画在文字之上（::after 在内容之后绘制）。 */
+  .select::after {
+    content: '';
+    position: absolute;
+    top: 1px;
+    right: 0;
+    bottom: 1px;
+    width: 29px;
+    border-radius: 0 5px 5px 0;
+    background: var(--color-field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2365686c' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat center;
+    pointer-events: none;
+  }
+
+  html[data-theme='dark'] .select::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23928d8a' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  }
+
+  /* 迷你字段里的 select 宽度正好贴着文字（外层已经有边框和内边距），
+     不需要遮罩，箭头仍用背景图那一张，否则右侧会多出一条色块 */
+  .field-mini > .select::after {
+    content: none;
+  }
+
+  /* 箭头沿用原来那张 SVG（浅色/深色各一套），否则会和新箭头叠成两个 */
+  .select::picker-icon {
+    display: none;
+  }
+
+  .select::picker(select) {
+    /* 弹层本身也要声明 base-select，否则按钮是新渲染、弹出列表还是系统菜单 */
+    appearance: base-select;
+    margin-top: 6px;
+    padding: 4px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 8px;
+    background: var(--color-elevated);
+    box-shadow: 0 12px 32px color-mix(in srgb, #000 16%, transparent);
+    width: max-content;
+    min-width: anchor-size(width);
+    max-width: 380px;
+    /* 弹层与控件之间不要出现滚动条跳变 */
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .select option {
+    padding: 7px 10px;
+    border-radius: 5px;
+    font-size: var(--text-meta);
+    line-height: 1.5;
+    color: var(--color-ink-2);
+    white-space: nowrap;
+  }
+
+  /* 勾号常驻占位，否则只有选中那一行的文字被顶到右边，整列对不齐 */
+  .select option::checkmark {
+    content: '✓';
+    order: -1;
+    width: 14px;
+    margin-right: 6px;
+    color: var(--color-ink-3);
+    visibility: hidden;
+  }
+
+  .select option:checked::checkmark {
+    visibility: visible;
+  }
+
+  .select option:hover,
+  .select option:focus-visible {
+    background: var(--color-subtle);
+    color: var(--color-ink);
+    outline: none;
+  }
+
+  /* 选中项不再铺品牌红：红是留给 logo、主按钮和「今天」的，
+     这里靠勾号 + 字重 + 字色区分就够 */
+  .select option:checked {
+    color: var(--color-ink);
+    font-weight: 550;
+  }
+
+  html[data-theme='dark'] .select::picker(select) {
+    box-shadow: 0 12px 32px color-mix(in srgb, #000 55%, transparent);
+  }
+}
+
 
 .card {
   background: var(--color-surface);
@@ -687,6 +793,14 @@ html[data-theme='dark'] .select {
 
 :where(input, textarea, select):focus-visible {
   outline-offset: 1px;
+}
+
+/* 迷你字段里的控件不再自己描焦点环。
+   外壳已经有 focus-within 的边框，里面再套一圈 2px 红框，
+   而且内层控件是零内边距的，那圈框就直接贴着文字——读起来像"框太小装不下字"。
+   焦点这件事交给外壳表达一次就够。 */
+.field-mini > :where(input, select, textarea):focus-visible {
+  outline: none;
 }
 
 /* 已按下 / 已选中的胶囊：焦点环改用它自己的字色。
