@@ -7,6 +7,9 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6)
 ![SQLite](https://img.shields.io/badge/SQLite-3-003B57)
 
+[![下载最新版](https://img.shields.io/badge/%E2%AC%87%20%E4%B8%8B%E8%BD%BD%E6%9C%80%E6%96%B0%E7%89%88-Windows%20x64-2ea44f?style=for-the-badge&logo=windows)](https://github.com/JinChengShi/TrailBook/releases/latest)
+
+> 💾 需要 Windows 10 / 11 x64。Release 里提供三种包：**安装版**（推荐，双击安装）、**便携版**（绿色免安装，单个 exe）、**MSI**（批量部署）。
 > 📖 **使用说明**：[docs/USAGE.md](docs/USAGE.md)
 > 从安装、界面导览到记录、报告、模板、导出与备份，逐页配真实界面截图。第一次用建议先读这份。
 
