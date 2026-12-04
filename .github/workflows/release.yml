@@ -109,6 +109,17 @@ jobs:
       - name: 构建通用二进制与 dmg
         run: npm run tauri build -- --target universal-apple-darwin
 
+      - name: 校验签名与架构
+        run: |
+          set -euo pipefail
+          APP="src-tauri/target/universal-apple-darwin/release/bundle/macos/TrailBook.app"
+          echo "--- 架构"
+          lipo -info "$APP/Contents/MacOS/trailbook"
+          echo "--- 签名"
+          codesign -dv --verbose=4 "$APP" 2>&1 || true
+          echo "--- 验签"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+
       - name: 上传到 Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
