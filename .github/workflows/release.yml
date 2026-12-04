@@ -109,16 +109,31 @@ jobs:
       - name: 构建通用二进制与 dmg
         run: npm run tauri build -- --target universal-apple-darwin
 
-      - name: 校验签名与架构
+      - name: ad-hoc 重签名并重新打包 dmg
         run: |
           set -euo pipefail
-          APP="src-tauri/target/universal-apple-darwin/release/bundle/macos/TrailBook.app"
+          VER=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          BASE="src-tauri/target/universal-apple-darwin/release/bundle"
+          APP="$BASE/macos/TrailBook.app"
+
           echo "--- 架构"
           lipo -info "$APP/Contents/MacOS/trailbook"
-          echo "--- 签名"
-          codesign -dv --verbose=4 "$APP" 2>&1 || true
+
+          echo "--- ad-hoc 重签名（lipo 合并后原始签名不可信）"
+          codesign --force --deep --sign - "$APP"
+          codesign -dv --verbose=4 "$APP" 2>&1 | grep -E "Format=|Signature=|flags=|TeamIdentifier=" || true
+
           echo "--- 验签"
           codesign --verify --deep --strict --verbose=2 "$APP"
+
+          echo "--- 重新打包 dmg（带 Applications 快捷方式）"
+          STAGE=$(mktemp -d)
+          cp -R "$APP" "$STAGE/"
+          ln -s /Applications "$STAGE/Applications"
+          OUT="$BASE/dmg/TrailBook_${VER}_universal.dmg"
+          rm -f "$OUT"
+          hdiutil create -volname "TrailBook" -srcfolder "$STAGE" -ov -format UDZO "$OUT"
+          ls -lh "$OUT"
 
       - name: 上传到 Release
         env:
