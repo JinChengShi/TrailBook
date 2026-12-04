@@ -80,7 +80,8 @@ rustup target add aarch64-apple-darwin x86_64-apple-darwin
 npm run tauri build -- --target universal-apple-darwin   # 产出 .app 与 .dmg
 ```
 
-仓库内的 `.github/workflows/macos-release.yml` 会在 push `v*` tag 或手动触发时，用 GitHub 的 macOS runner 构建通用包并自动上传到对应 Release。
+仓库内的 `.github/workflows/release.yml` 会在 push `v*` tag 或手动触发时，用 GitHub 的 Windows / macOS runner
+并行构建四个包（exe 安装版、msi、便携版、macOS 通用 dmg），自动上传到对应 Release；Release 不存在时会自动创建。
 
 产物位置：
 
