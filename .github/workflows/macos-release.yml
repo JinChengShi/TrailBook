@@ -1,0 +1,67 @@
+name: macOS 构建
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 上传到哪个 Release
+        required: true
+        default: v0.1.0
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    runs-on: macos-14
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+
+      - name: 安装 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: 安装 Rust（含双架构 target）
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: 缓存 cargo
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: 安装前端依赖
+        run: npm ci
+
+      - name: 构建通用二进制与 dmg
+        run: npm run tauri build -- --target universal-apple-darwin
+
+      - name: 上传安装包到 Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          BASE="src-tauri/target/universal-apple-darwin/release/bundle"
+          ls -lh "$BASE/dmg" || true
+          shopt -s nullglob
+          files=("$BASE"/dmg/*.dmg)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "未生成 dmg，回退为 zip 打包 .app"
+            ditto -c -k --sequesterRsrc --keepParent \
+              "$BASE/macos/TrailBook.app" "TrailBook_0.1.0_macos_universal.zip"
+            files=("TrailBook_0.1.0_macos_universal.zip")
+          fi
+          for f in "${files[@]}"; do
+            echo "上传 $f ($(du -h "$f" | cut -f1))"
+            gh release upload "$TAG" "$f" --clobber
+          done

@@ -179,20 +179,67 @@ async fn ai_chat(
         .ok_or_else(|| "响应中没有 content 字段".to_string())
 }
 
-fn find_edge() -> Option<String> {
-    let candidates = [
-        "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
-        "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
-    ];
-    candidates
-        .iter()
-        .find(|p| std::path::Path::new(p).exists())
-        .map(|p| p.to_string())
+/// 找到可用于无头打印的 Chromium 内核浏览器（Windows: Edge / macOS: Edge、Chrome 等）
+fn find_browser() -> Option<String> {
+    let mut candidates: Vec<String> = Vec::new();
+
+    #[cfg(target_os = "windows")]
+    {
+        candidates.extend(
+            [
+                "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+                "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
+                "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+                "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+            ]
+            .iter()
+            .map(|s| s.to_string()),
+        );
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        const APPS: [&str; 5] = [
+            "Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+            "Google Chrome.app/Contents/MacOS/Google Chrome",
+            "Chromium.app/Contents/MacOS/Chromium",
+            "Brave Browser.app/Contents/MacOS/Brave Browser",
+            "Vivaldi.app/Contents/MacOS/Vivaldi",
+        ];
+        for app in APPS {
+            candidates.push(format!("/Applications/{app}"));
+            if let Some(home) = std::env::var_os("HOME") {
+                candidates.push(format!("{}/Applications/{app}", home.to_string_lossy()));
+            }
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        for bin in ["microsoft-edge", "google-chrome", "chromium", "chromium-browser"] {
+            candidates.push(bin.to_string());
+        }
+    }
+
+    candidates.into_iter().find(|p| {
+        if p.contains('/') || p.contains('\\') {
+            std::path::Path::new(p).exists()
+        } else {
+            // Linux 下按 PATH 查找
+            std::env::var_os("PATH")
+                .map(|paths| {
+                    std::env::split_paths(&paths).any(|dir| dir.join(p).exists())
+                })
+                .unwrap_or(false)
+        }
+    })
 }
 
 #[tauri::command]
 fn html_to_pdf(html: String, out_path: String) -> Result<String, String> {
-    let edge = find_edge().ok_or_else(|| "未找到 Microsoft Edge，无法导出 PDF".to_string())?;
+    let edge = find_browser().ok_or_else(|| {
+        "未找到 Edge 或 Chrome，无法导出 PDF（该功能依赖 Chromium 内核浏览器）".to_string()
+    })?;
 
     let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -201,10 +248,13 @@ fn html_to_pdf(html: String, out_path: String) -> Result<String, String> {
     let html_path = std::env::temp_dir().join(format!("trailbook-{stamp}.html"));
     std::fs::write(&html_path, html).map_err(|e| format!("写入临时文件失败：{e}"))?;
 
-    let file_url = format!(
-        "file:///{}",
-        html_path.to_string_lossy().replace('\\', "/")
-    );
+    let raw_path = html_path.to_string_lossy().replace('\\', "/");
+    // Windows 需要 file:///C:/...，类 Unix 的绝对路径自身以 / 开头，只需 file://
+    let file_url = if raw_path.starts_with('/') {
+        format!("file://{raw_path}")
+    } else {
+        format!("file:///{raw_path}")
+    };
     let pdf_arg = format!("--print-to-pdf={out_path}");
 
     let mut last_error = String::new();
