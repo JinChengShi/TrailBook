@@ -7,6 +7,9 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6)
 ![SQLite](https://img.shields.io/badge/SQLite-3-003B57)
 
+> 📖 **使用说明**：[docs/USAGE.md](docs/USAGE.md)
+> 从安装、界面导览到记录、报告、模板、导出与备份，逐页配真实界面截图。第一次用建议先读这份。
+
 ## 为什么是「迹本」
 
 工作记录真正的成本不在于写，而在于「把碎片攒成一份能交出去的汇报」。迹本只做两件事：
@@ -140,12 +143,15 @@ API Key 以明文保存在本机 SQLite（`setting` 表），不会上传到任�
 TrailBook/
 ├── src/                     前端
 │   ├── components/          UI 组件、图标、图表、记录表单
-│   ├── pages/               今日 / 时间线 / 统计 / 报告 / 项目 / 设置
+│   ├── pages/               今日 / 时间线 / 统计 / 报告 / 项目 / 模板 / 外观 / 设置
 │   ├── db/                  SQLite 访问层
 │   └── lib/                 周期计算、报告渲染、导出、AI、打印样式
 ├── src-tauri/               桌面壳
 │   ├── src/lib.rs           插件注册、数据库迁移、自定义命令
 │   └── tauri.conf.json      窗口与打包配置
+├── docs/                    文档
+│   ├── USAGE.md             使用说明（面向使用者）
+│   └── images/              界面截图
 ├── app-icon.png             图标源文件
 └── dist/                    前端构建产物（由 Vite 生成）
 ```
