@@ -1,0 +1,10 @@
+node_modules
+dist
+dist-ssr
+src-tauri/target
+src-tauri/gen
+*.local
+*.db
+*.db-wal
+*.db-shm
+.DS_Store
