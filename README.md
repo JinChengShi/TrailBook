@@ -7,9 +7,9 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6)
 ![SQLite](https://img.shields.io/badge/SQLite-3-003B57)
 
-[![下载最新版](https://img.shields.io/badge/%E2%AC%87%20%E4%B8%8B%E8%BD%BD%E6%9C%80%E6%96%B0%E7%89%88-Windows%20x64-2ea44f?style=for-the-badge&logo=windows)](https://github.com/JinChengShi/TrailBook/releases/latest)
+[![下载最新版](https://img.shields.io/badge/%E2%AC%87%20%E4%B8%8B%E8%BD%BD%E6%9C%80%E6%96%B0%E7%89%88-Windows%20%C2%B7%20macOS-2ea44f?style=for-the-badge&logo=windows)](https://github.com/JinChengShi/TrailBook/releases/latest)
 
-> 💾 需要 Windows 10 / 11 x64。Release 里提供三种包：**安装版**（推荐，双击安装）、**便携版**（绿色免安装，单个 exe）、**MSI**（批量部署）。
+> 💾 Windows 10 / 11 x64，或 macOS 11+（Intel 与 Apple Silicon 通用）。Release 里提供四种包：**Windows 安装版**（推荐）、**Windows 便携版**（绿色免安装，单个 exe）、**MSI**（批量部署）、**macOS dmg**。
 > 📖 **使用说明**：[docs/USAGE.md](docs/USAGE.md)
 > 从安装、界面导览到记录、报告、模板、导出与备份，逐页配真实界面截图。第一次用建议先读这份。
 
@@ -47,15 +47,15 @@
 | 存储 | SQLite（`tauri-plugin-sql`） | 时间区间聚合天然适合 SQL，单文件易备份 |
 | 图形 | 手写 SVG / CSS | 避免为几张图引入图表库 |
 | Word | `docx`（按需懒加载） | 原生 Word 结构，中文字体正常 |
-| PDF | Edge 无头模式 `--print-to-pdf` | 排版保真，零额外依赖 |
+| PDF | Edge / Chrome 无头模式 `--print-to-pdf` | 排版保真，零额外依赖 |
 | AI | Rust `reqwest` 调用 OpenAI 兼容接口 | 绕过 WebView 的 CORS 限制 |
 
 ## 环境要求
 
 - Node.js ≥ 20（开发时用 24 验证）
-- Rust stable（`x86_64-pc-windows-msvc`）
-- Visual Studio Build Tools（含 C++ 桌面开发组件）
-- WebView2 运行时（Win11 自带，Win10 多数已随 Edge 安装）
+- Rust stable
+- Windows：`x86_64-pc-windows-msvc` + Visual Studio Build Tools（含 C++ 桌面开发组件）+ WebView2 运行时（Win11 自带，Win10 多数已随 Edge 安装）
+- macOS：Xcode Command Line Tools（`xcode-select --install`），WebView 为系统自带 WKWebView
 
 ## 开发
 
@@ -73,19 +73,30 @@ npm run app:build                  # 生成 exe + 安装包（msi / nsis）
 npm run app:build -- --no-bundle   # 只生成可执行文件
 ```
 
+macOS 需在 macOS 上构建（交叉编译不了 dmg）：
+
+```bash
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+npm run tauri build -- --target universal-apple-darwin   # 产出 .app 与 .dmg
+```
+
+仓库内的 `.github/workflows/macos-release.yml` 会在 push `v*` tag 或手动触发时，用 GitHub 的 macOS runner 构建通用包并自动上传到对应 Release。
+
 产物位置：
 
 - 可执行文件：`src-tauri/target/release/trailbook.exe`
 - 安装包：`src-tauri/target/release/bundle/`
+- macOS 通用包：`src-tauri/target/universal-apple-darwin/release/bundle/dmg/`
 
 > `target/debug/trailbook.exe` 是开发模式产物，它会去请求 `http://localhost:1420`，**不能直接双击运行**。要独立运行请用 release 版本。
 
 ## 数据存储
 
-应用数据目录（Windows）：
+应用数据目录：
 
 ```
-%APPDATA%\app.trailbook.desktop\trailbook.db
+Windows  %APPDATA%\app.trailbook.desktop\trailbook.db
+macOS    ~/Library/Application Support/app.trailbook.desktop/trailbook.db
 ```
 
 SQLite 使用 WAL 模式，运行中会有 `.db-wal` / `.db-shm` 伴生文件；备份时请先关闭应用。

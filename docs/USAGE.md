@@ -1,6 +1,9 @@
 # 迹本 TrailBook 使用说明
 
-> 版本 0.1.0 ｜ 适用平台：Windows 10 / 11 ｜ 文档更新：2026-12-04
+> 版本 0.1.0 ｜ 适用平台：Windows 10 / 11、macOS 11+ ｜ 文档更新：2026-12-04
+
+> 文中截图取自 Windows 版。macOS 版界面与操作完全一致，只有两处系统差异：数据目录在
+> `~/Library/Application Support/app.trailbook.desktop/`，以及 PDF 导出调用 Edge / Chrome 而非系统 Edge。
 
 迹本是一款**本地优先**的工作记录工具：随手记下今天做了什么，按日 / 周 / 月 / 季 / 年自动汇总成可以直接交出去的汇报。所有数据都存在你自己的电脑里，不联网、不上传。
 
@@ -37,6 +40,8 @@
 
 安装完成后，从开始菜单或桌面快捷方式启动「迹本 TrailBook」。
 
+**macOS**：下载 `TrailBook_0.1.0_universal.dmg`（Intel 与 Apple Silicon 通用），打开后把 TrailBook 拖进「应用程序」。首次打开会被 Gatekeeper 拦截，在「应用程序」里**右键 → 打开 → 再点「打开」**即可；也可在终端执行一次 `xattr -dr com.apple.quarantine /Applications/TrailBook.app` 解除隔离标记。
+
 ### 首次启动
 
 首次运行会自动在用户数据目录创建数据库并写入默认模板，无需任何配置即可开始记录。默认有五种周期的报告模板（日报、周报、月报、季报、年报）各一套。
@@ -46,10 +51,11 @@
 卸载程序**不会**删除你的记录。数据库文件独立存放在：
 
 ```
-%APPDATA%\app.trailbook.desktop\trailbook.db
+Windows  %APPDATA%\app.trailbook.desktop\trailbook.db
+macOS    ~/Library/Application Support/app.trailbook.desktop/trailbook.db
 ```
 
-需要彻底清除时，卸载后手动删除该目录即可。
+需要彻底清除时，卸载后手动删除该目录即可（macOS 删掉 `/Applications/TrailBook.app` 后，再删上述目录）。
 
 ---
 
@@ -363,7 +369,7 @@
 
 | 场景 | 需要做什么 |
 | --- | --- |
-| 日常备份 | 关闭应用后，拷走 `%APPDATA%\app.trailbook.desktop\trailbook.db`；或在设置里导出 JSON 备份 |
+| 日常备份 | 关闭应用后，拷走上面的 `trailbook.db`（Windows 在 `%APPDATA%`、macOS 在 `~/Library/Application Support`）；或在设置里导出 JSON 备份 |
 | 换自己的电脑 | 新机安装后关闭应用，用旧库文件覆盖新库文件 |
 | 分发给他人 | 给对方安装包即可，对方数据从零开始 |
 
