@@ -8,3 +8,7 @@ src-tauri/gen
 *.db-wal
 *.db-shm
 .DS_Store
+
+# 编辑器与分享产物
+.trae-html-share-packages/
+.screenshots/
