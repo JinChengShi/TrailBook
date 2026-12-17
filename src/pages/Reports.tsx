@@ -174,7 +174,12 @@ export default function Reports() {
             </select>
           </Field>
           <Field label="以哪一天为准" hint="用于定位所属的周 / 月 / 季度 / 年度">
-            <input type="date" className="input" value={anchor} onChange={(e) => setAnchor(e.target.value)} />
+            <input
+              type="date"
+              className="input"
+              value={anchor}
+              onChange={(e) => setAnchor(e.target.value || dayjs().format('YYYY-MM-DD'))}
+            />
           </Field>
           <div className="rounded-lg bg-subtle p-3">
             <div className="text-body font-medium text-ink">{preview.title}</div>

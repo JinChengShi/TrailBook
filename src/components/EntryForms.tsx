@@ -135,12 +135,23 @@ function MiniField({
   )
 }
 
-export function QuickCapture({ projects, onSaved }: { projects: Project[]; onSaved: () => void }) {
+export function QuickCapture({
+  projects,
+  onSaved,
+  date,
+  onDateChange,
+}: {
+  projects: Project[]
+  onSaved: () => void
+  /** 页面当前查看的日期，与日期选择器双向联动 */
+  date: string
+  onDateChange: (next: string) => void
+}) {
+  const isToday = date === todayDate()
   const [content, setContent] = useState('')
   const [progress, setProgress] = useState('')
   const [kind, setKind] = useState<EntryKind>('progress')
   const [projectId, setProjectId] = useState('')
-  const [date, setDate] = useState(todayDate())
   const [hours, setHours] = useState('')
   const [tags, setTags] = useState('')
   const [makeTask, setMakeTask] = useState(false)
@@ -171,7 +182,6 @@ export function QuickCapture({ projects, onSaved }: { projects: Project[]; onSav
       }
       setContent('')
       setProgress('')
-      setDate(todayDate())
       setHours('')
       setTags('')
       setMakeTask(false)
@@ -187,7 +197,7 @@ export function QuickCapture({ projects, onSaved }: { projects: Project[]; onSav
       <textarea
         className="w-full resize-none bg-transparent px-1 py-1.5 text-heading leading-[1.75] text-ink outline-none placeholder:text-ink-3/80"
         rows={2}
-        placeholder="今天做了什么？记一条…"
+        placeholder={isToday ? '今天做了什么？记一条…' : '这一天做了什么？记一条…'}
         value={content}
         onChange={(e) => setContent(e.target.value)}
         onKeyDown={(e) => {
@@ -202,7 +212,7 @@ export function QuickCapture({ projects, onSaved }: { projects: Project[]; onSav
         <textarea
           className="w-full resize-none bg-transparent text-body leading-6 text-ink outline-none placeholder:text-ink-3/70"
           rows={1}
-          placeholder="补充今天的进展或完成情况（可选）"
+          placeholder={isToday ? '补充今天的进展或完成情况（可选）' : '补充这一天的进展或完成情况（可选）'}
           value={progress}
           onChange={(e) => setProgress(e.target.value)}
         />
@@ -247,12 +257,12 @@ export function QuickCapture({ projects, onSaved }: { projects: Project[]; onSav
             ))}
           </select>
         </MiniField>
-        <MiniField label="日期" title="归属日期：跨零点记录的也能归到实际处理的那一天，默认今天">
+        <MiniField label="日期" title="选哪天，页面就切到哪天的记录；跨零点记录也能归到实际处理的那一天">
           <input
             type="date"
             className="input num"
             value={date}
-            onChange={(e) => setDate(e.target.value || todayDate())}
+            onChange={(e) => onDateChange(e.target.value || todayDate())}
           />
         </MiniField>
         <MiniField label="工时" title="按小时填写，可带小数，如 0.5">

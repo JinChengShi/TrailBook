@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { Entry, Project, Task } from '../types'
 import { createTask, deleteTask, finishTask, listEntries, listTasks, setTaskStatus, upsertTaskUpdate } from '../db'
 import { todayDate } from '../lib/utils'
+
 import { KIND_COLOR, KIND_LABEL } from '../lib/report'
 import { Button, EmptyState } from './ui'
 import { IconPlus } from './icons'
@@ -11,11 +12,13 @@ function TaskUpdateRow({
   task,
   project,
   date,
+  isToday,
   onSaved,
 }: {
   task: Task
   project?: Project
   date: string
+  isToday: boolean
   onSaved: () => void
 }) {
   const [value, setValue] = useState(task.today_progress ?? '')
@@ -52,7 +55,7 @@ function TaskUpdateRow({
         {project && <span className="text-micro text-ink-3">{project.name}</span>}
         {task.today_progress ? (
           <span className="chip" style={{ background: 'transparent', color: 'var(--color-result)', padding: 0 }}>
-            今日已更新
+            {isToday ? '今日已更新' : '当日已更新'}
           </span>
         ) : null}
         <button
@@ -65,7 +68,7 @@ function TaskUpdateRow({
       <div className="mt-3 flex gap-2">
         <input
           className="input h-9 flex-1 border-line/80 bg-subtle text-body"
-          placeholder="今天推进到哪了？"
+          placeholder={isToday ? '今天推进到哪了？' : '这一天推进到哪了？'}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => {
@@ -88,15 +91,18 @@ function TaskUpdateRow({
 export function OpenTasksPanel({
   tasks,
   projects,
+  date,
   onGoProjects,
   onReload,
 }: {
   tasks: Task[]
   projects: Project[]
+  /** 页面当前查看的日期，任务进展归属到这一天 */
+  date: string
   onGoProjects: () => void
   onReload: () => void
 }) {
-  const date = todayDate()
+  const isToday = date === todayDate()
 
   const projectMap = new Map(projects.map((p) => [p.id, p]))
   const updated = tasks.filter((task) => task.today_progress).length
@@ -108,7 +114,7 @@ export function OpenTasksPanel({
         <span className="text-tiny tracking-[0.18em] text-ink-3">OPEN</span>
         {tasks.length > 0 && (
           <span className="ml-auto text-micro text-ink-3 tabnum">
-            今日已更新 {updated} / {tasks.length}
+            {isToday ? '今日' : '当日'}已更新 {updated} / {tasks.length}
           </span>
         )}
       </div>
@@ -133,6 +139,7 @@ export function OpenTasksPanel({
               task={task}
               project={task.project_id ? projectMap.get(task.project_id) : undefined}
               date={date}
+              isToday={isToday}
               onSaved={onReload}
             />
           ))}

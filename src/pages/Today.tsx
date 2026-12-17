@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { Entry, Project, Task, TaskUpdateWithTask } from '../types'
 import {
@@ -21,6 +21,7 @@ import { IconFile, IconPen } from '../components/icons'
 export default function Today() {
   const navigate = useNavigate()
   const [anchor, setAnchor] = useState(todayDate())
+  const isToday = anchor === todayDate()
   const period = useMemo(() => buildPeriod('daily', anchor), [anchor])
   const [entries, setEntries] = useState<Entry[]>([])
   const [taskUpdates, setTaskUpdates] = useState<TaskUpdateWithTask[]>([])
@@ -48,14 +49,18 @@ export default function Today() {
     load()
   }, [load])
 
-  // 应用跨天保持打开时，自动切换到新的一天
+  // 应用跨天保持打开时，自动切换到新的一天；用户手动翻到别的日期后不再自动跳走
+  const lastToday = useRef(todayDate())
   useEffect(() => {
     const timer = setInterval(() => {
       const current = todayDate()
-      setAnchor((prev) => (prev === current ? prev : current))
+      if (anchor === lastToday.current && current !== lastToday.current) {
+        setAnchor(current)
+      }
+      lastToday.current = current
     }, 60_000)
     return () => clearInterval(timer)
-  }, [])
+  }, [anchor])
 
   const projectMap = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects])
   const totalMinutes = entries.reduce((sum, e) => sum + (e.minutes ?? 0), 0)
@@ -80,16 +85,18 @@ export default function Today() {
         <div>
           <div className="eyebrow flex items-center gap-2">
             <span className="h-1.5 w-1.5 bg-accent" />
-            {weekdayOf(period.start)} · 今日
+            {weekdayOf(period.start)} · {isToday ? '今日' : '当日'}
           </div>
           <h1 className="display mt-3 text-display leading-none tracking-[-0.01em] text-ink">
             {fmtDateCn(period.start)}
           </h1>
-          <p className="mt-2 text-meta text-ink-3">今天做过的事，都会留在这里。</p>
+          <p className="mt-2 text-meta text-ink-3">
+            {isToday ? '今天做过的事，都会留在这里。' : '那一天做过的事，都会留在这里。'}
+          </p>
         </div>
         <Button variant="primary" onClick={handleGenerate} disabled={generating}>
           <IconFile size={14} />
-          {generating ? '生成中…' : '生成今日日报'}
+          {generating ? '生成中…' : isToday ? '生成今日日报' : '生成当日日报'}
         </Button>
       </div>
 
@@ -119,12 +126,18 @@ export default function Today() {
         ))}
       </div>
 
-      <QuickCapture projects={projects} onSaved={load} />
+      <QuickCapture
+        projects={projects}
+        onSaved={load}
+        date={anchor}
+        onDateChange={(next) => setAnchor(next)}
+      />
 
       <div className="mt-6">
         <OpenTasksPanel
           tasks={openTasks}
           projects={projects}
+          date={anchor}
           onGoProjects={() => navigate('/projects')}
           onReload={load}
         />
@@ -132,7 +145,7 @@ export default function Today() {
 
       <div className="mt-6">
         <div className="section-title">
-          <h2 className="text-heading font-semibold text-ink">今日记录</h2>
+          <h2 className="text-heading font-semibold text-ink">{isToday ? '今日记录' : '当日记录'}</h2>
           <span className="text-tiny tracking-[0.18em] text-ink-3">LOG</span>
           <span className="ml-auto flex items-center gap-3 text-micro text-ink-3 tabnum">
             <span>{totalCount} 条</span>
@@ -149,7 +162,7 @@ export default function Today() {
       ) : totalCount === 0 ? (
         <EmptyState
           icon={<IconPen size={22} />}
-          title="今天还没有记录"
+          title={isToday ? '今天还没有记录' : '这一天还没有记录'}
           hint="在下方在办任务里填一句进展，或随手速记一句。"
         />
       ) : (
