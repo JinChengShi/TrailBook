@@ -1,6 +1,6 @@
 [package]
 name = "trailbook"
-version = "0.1.0"
+version = "0.1.1"
 description = "TrailBook 迹本 - 工作记录与报告生成"
 authors = ["TrailBook"]
 edition = "2021"

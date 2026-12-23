@@ -1,7 +1,7 @@
 {
   "name": "trailbook",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "迹本 TrailBook - 工作记录与日报/周报/季报/年报生成",
   "scripts": {
