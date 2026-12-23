@@ -106,7 +106,13 @@ export function buildReportMarkdown({
   // 按项目分组，未归类排最后
   const groups = new Map<
     string,
-    { name: string; sort: number; items: Entry[]; tasks: TaskUpdateWithTask[] }
+    {
+      name: string
+      sort: number
+      uncategorized: boolean
+      items: Entry[]
+      tasks: TaskUpdateWithTask[]
+    }
   >()
   const ensureGroup = (projectId: number | null) => {
     const key = projectId == null ? '__none__' : String(projectId)
@@ -115,6 +121,7 @@ export function buildReportMarkdown({
       groups.set(key, {
         name: project?.name ?? '未归类',
         sort: project?.sort_order ?? 9999,
+        uncategorized: projectId == null,
         items: [],
         tasks: [],
       })
@@ -191,16 +198,26 @@ export function buildReportMarkdown({
         item.status ? `${item.title}->${item.status}` : item.title,
       )
 
-      return { name: group.name, lines }
+      return { name: group.name, lines, uncategorized: group.uncategorized }
     })
     .filter((group) => group.lines.length)
 
   // Markdown 单个换行会被并成一段，这里用行尾两个空格做硬换行，保证逐行显示；
   // 任务行用全角空格缩进（普通空格会被 HTML 折叠掉，看不出来）
+  // 未归类不单独成组，直接作为顶层条目编号
   const INDENT = '\u3000\u3000'
   const compactLines: string[] = []
-  compactGroups.forEach((group, index) => {
-    compactLines.push(`${index + 1}、${group.name}：`)
+  let index = 0
+  compactGroups.forEach((group) => {
+    if (group.uncategorized) {
+      group.lines.forEach((line) => {
+        index += 1
+        compactLines.push(`${index}、${line}`)
+      })
+      return
+    }
+    index += 1
+    compactLines.push(`${index}、${group.name}：`)
     compactLines.push(...group.lines.map((line) => `${INDENT}${line}`))
   })
 
